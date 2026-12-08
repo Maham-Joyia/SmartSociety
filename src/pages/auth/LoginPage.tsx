@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, KeyRound, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Clock, KeyRound, Lock, Mail } from 'lucide-react';
 import { AuthLayout } from '../../layouts/AuthLayout';
 import { useAuth } from '../../context/AuthContext';
 import { getApiErrorMessage } from '../../services/api';
@@ -14,7 +14,7 @@ const DEMO_ACCOUNTS = [
 ];
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,7 +52,16 @@ export function LoginPage() {
       subtitle="Access your residential portal, service bookings, or management console."
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {error && <ErrorBanner message={error} />}
+        {sessionExpired && !error && (
+  <div
+    role="status"
+    className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+  >
+    <Clock className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+    <span>Your session has expired. Please sign in again.</span>
+  </div>
+)}
+{error && <ErrorBanner message={error} />}
 
         <div>
           <label htmlFor="login-email" className="block text-xs font-medium text-slate-700 mb-1.5">

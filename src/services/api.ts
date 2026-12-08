@@ -124,12 +124,70 @@ export const api = axios.create({
   },
 });
 
+// ---------------------------------------------------------------------------
+// Session expiry support. AuthContext registers the handler; this module never imports React.
+// ---------------------------------------------------------------------------
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Set to true when a 401 from this request is an expected answer, not an expired session. */
+    skipSessionExpiry?: boolean;
+    /** Auth epoch at the moment the request was sent (set automatically). */
+    authEpoch?: number;
+  }
+}
+
+// The auth epoch changes whenever the signed-in session changes (login, register, logout,
+// expiry). Every request is stamped with the epoch it was sent in, so a late response from an
+// older session can be recognised and ignored instead of affecting the newer session.
+let authEpoch = 0;
+
+export function getAuthEpoch(): number {
+  return authEpoch;
+}
+
+export function startNewAuthEpoch(): number {
+  authEpoch += 1;
+  return authEpoch;
+}
+
 api.interceptors.request.use((config) => {
+  config.authEpoch = authEpoch;
   if (inMemoryToken) {
     config.headers.Authorization = `Bearer ${inMemoryToken}`;
   }
   return config;
 });
+
+// Auth endpoints where a 401 never means "your session expired":
+// login (wrong email/password), register, logout and the initial session check.
+const SESSION_EXPIRY_EXCLUDED_PATHS = ['/auth/login', '/auth/register', '/auth/logout', '/auth/session'];
+
+let sessionExpiredHandler: ((requestEpoch: number) => void) | null = null;
+
+export function setSessionExpiredHandler(handler: ((requestEpoch: number) => void) | null): void {
+  sessionExpiredHandler = handler;
+}
+
+function isSessionExpiryResponse(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return false;
+  // Only HTTP 401. Network failures (no response), 403 and 5xx are ignored.
+  if (error.response?.status !== 401) return false;
+  const config = error.config;
+  if (!config || config.skipSessionExpiry) return false;
+  const url = String(config.url || '').split('?')[0];
+  return !SESSION_EXPIRY_EXCLUDED_PATHS.some((path) => url.endsWith(path));
+}
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (isSessionExpiryResponse(error)) {
+      sessionExpiredHandler?.(error.config?.authEpoch ?? -1);
+    }
+    // Always re-throw so the calling page still receives its normal error.
+    return Promise.reject(error);
+  }
+);
 
 export function getApiErrorMessage(error: unknown, fallback = 'Something went wrong.'): string {
   if (axios.isAxiosError(error)) {
