@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { ConnectionError } from '../components/common/ConnectionError';
 import type { UserRole } from '../services/api';
 
 export function getDashboardPathForRole(role: UserRole): string {
@@ -14,7 +15,7 @@ export interface AccessDeniedLocationState {
 }
 
 export function ProtectedRoute({ allowedRoles }: { allowedRoles?: UserRole[] }) {
-  const { user, loading } = useAuth();
+  const { user, loading, connectionError, retrySession, retryingSession } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -26,6 +27,11 @@ export function ProtectedRoute({ allowedRoles }: { allowedRoles?: UserRole[] }) 
         </div>
       </div>
     );
+  }
+
+  // The session could not be verified (server unreachable): never treat that as "signed out".
+  if (!user && connectionError) {
+    return <ConnectionError kind={connectionError} onRetry={() => void retrySession()} retrying={retryingSession} />;
   }
 
   if (!user) {

@@ -3,11 +3,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AuthLayout } from '../../layouts/AuthLayout';
 import { useAuth } from '../../context/AuthContext';
-import { api, getApiErrorMessage, type UnitItem } from '../../services/api';
+import {
+  api,
+  CONNECTION_ERROR_MESSAGES,
+  getApiErrorMessage,
+  getConnectionErrorKind,
+  type UnitItem,
+} from '../../services/api';
 import { ErrorBanner } from '../../components/common/CommonUI';
+import { ConnectionError } from '../../components/common/ConnectionError';
 
 export function RegisterPage() {
-  const { register } = useAuth();
+  const { register, connectionError, retrySession, retryingSession } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
@@ -67,7 +74,12 @@ export function RegisterPage() {
       });
       navigate('/resident/dashboard', { replace: true });
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Registration failed. Please verify your details.'));
+      const connectionKind = getConnectionErrorKind(err);
+      setError(
+        connectionKind
+          ? CONNECTION_ERROR_MESSAGES[connectionKind]
+          : getApiErrorMessage(err, 'Registration failed. Please verify your details.')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -79,6 +91,14 @@ export function RegisterPage() {
       subtitle="Register your household unit to book verified services and track complaints."
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {connectionError && (
+          <ConnectionError
+            variant="inline"
+            kind={connectionError}
+            onRetry={() => void retrySession()}
+            retrying={retryingSession}
+          />
+        )}
         {error && <ErrorBanner message={error} />}
 
         <div>

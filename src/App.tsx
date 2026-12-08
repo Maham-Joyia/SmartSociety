@@ -1,5 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './config/queryClient';
+import { ConnectionError } from './components/common/ConnectionError';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute, getDashboardPathForRole } from './routes/ProtectedRoute';
 import { DashboardLayout } from './layouts/DashboardLayout';
@@ -37,18 +39,12 @@ import { ManageDirectoryPage } from './pages/admin/ManageDirectoryPage';
 import { AdminAiInsightsPage } from './pages/admin/AdminAiInsightsPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 20_000,
-      retry: 1,
-    },
-  },
-});
-
 function RootRedirect() {
-  const { user, loading } = useAuth();
+  const { user, loading, connectionError, retrySession, retryingSession } = useAuth();
   if (loading) return null;
+  if (!user && connectionError) {
+    return <ConnectionError kind={connectionError} onRetry={() => void retrySession()} retrying={retryingSession} />;
+  }
   if (!user) return <Navigate to="/login" replace />;
   return <Navigate to={getDashboardPathForRole(user.role)} replace />;
 }

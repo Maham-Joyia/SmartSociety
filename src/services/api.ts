@@ -197,3 +197,26 @@ export function getApiErrorMessage(error: unknown, fallback = 'Something went wr
   if (error instanceof Error && error.message) return error.message;
   return fallback;
 }
+
+/**
+ * Kinds of failure that mean "we could not get an answer", not "you are signed out".
+ * Returns null for normal HTTP answers (2xx-4xx), which are never connection problems.
+ */
+export type ConnectionErrorKind = 'network' | 'timeout' | 'unavailable' | 'server';
+
+export function getConnectionErrorKind(error: unknown): ConnectionErrorKind | null {
+  if (!axios.isAxiosError(error)) return null;
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') return 'timeout';
+  if (!error.response) return error.code === 'ERR_CANCELED' ? null : 'network';
+  const status = error.response.status;
+  if (status === 502 || status === 503 || status === 504) return 'unavailable';
+  if (status >= 500) return 'server';
+  return null;
+}
+
+export const CONNECTION_ERROR_MESSAGES: Record<ConnectionErrorKind, string> = {
+  network: 'We could not reach the SmartSociety server. Please check your internet connection and try again.',
+  timeout: 'The SmartSociety server is taking too long to respond. Please try again in a moment.',
+  unavailable: 'The SmartSociety server is temporarily unavailable. It may be starting up or under maintenance.',
+  server: 'The SmartSociety server ran into an unexpected problem. Please try again in a moment.',
+};
