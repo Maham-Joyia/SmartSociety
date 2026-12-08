@@ -7,6 +7,7 @@ import { DashboardLayout } from './layouts/DashboardLayout';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { AccessDeniedPage } from './pages/errors/AccessDeniedPage';
+import { NotFoundPage } from './pages/errors/NotFoundPage';
 
 import { ResidentDashboard } from './pages/resident/ResidentDashboard';
 import { ServiceMarketplace } from './pages/resident/ServiceMarketplace';
@@ -107,7 +108,7 @@ export default function App() {
               </Route>
             </Route>
 
-            <Route path="*" element={<RootRedirect />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>
