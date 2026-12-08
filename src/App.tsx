@@ -6,6 +6,7 @@ import { DashboardLayout } from './layouts/DashboardLayout';
 
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
+import { AccessDeniedPage } from './pages/errors/AccessDeniedPage';
 
 import { ResidentDashboard } from './pages/resident/ResidentDashboard';
 import { ServiceMarketplace } from './pages/resident/ServiceMarketplace';
@@ -60,6 +61,8 @@ export default function App() {
             <Route path="/" element={<RootRedirect />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            {/* Shown when a signed-in user opens another role's route (see ProtectedRoute) */}
+            <Route path="/403" element={<AccessDeniedPage />} />
 
             {/* Resident Portal */}
             <Route element={<ProtectedRoute allowedRoles={['resident']} />}>

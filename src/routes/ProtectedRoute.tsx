@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import type { UserRole } from '../services/api';
 
@@ -8,8 +8,14 @@ export function getDashboardPathForRole(role: UserRole): string {
   return '/resident/dashboard';
 }
 
+/** Router state passed to /403 so the page can show which route was blocked. */
+export interface AccessDeniedLocationState {
+  from?: string;
+}
+
 export function ProtectedRoute({ allowedRoles }: { allowedRoles?: UserRole[] }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -26,8 +32,14 @@ export function ProtectedRoute({ allowedRoles }: { allowedRoles?: UserRole[] }) 
     return <Navigate to="/login" replace />;
   }
 
+  // Wrong role: send to the dedicated 403 page. <Navigate> renders nothing, so no part of the
+  // protected route (layout or page) is shown before the redirect. The backend still enforces
+  // roles on every API request independently (authorize middleware).
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to={getDashboardPathForRole(user.role)} replace />;
+    const state: AccessDeniedLocationState = {
+      from: `${location.pathname}${location.search}`,
+    };
+    return <Navigate to="/403" replace state={state} />;
   }
 
   return <Outlet />;
